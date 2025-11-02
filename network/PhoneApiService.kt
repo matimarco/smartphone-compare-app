@@ -1,6 +1,6 @@
-package network
+package com.example.repocompare.network
 
-import model.Phone
+import com.example.repocompare.model.Phone
 import retrofit2.http.GET
 import retrofit2.http.Query
 

@@ -1,11 +1,10 @@
 package com.example.repocompare.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Phone
@@ -25,29 +24,35 @@ import android.util.Log
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CompareScreen(id1: String, id2: String, phone1: Phone?, phone2: Phone?, onBack: () -> Unit) {
+fun CompareScreen(id1: String, id2: String?, phone1: Phone?, phone2: Phone?, onBack: () -> Unit, onAddSecondPhone: () -> Unit) {
     var result by remember { mutableStateOf<ComparisonResult?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(id1, id2) {
-        loading = true
-        error = null
-        result = null
-        try {
-            Log.d("CompareScreen", "Llamando API para comparar id1=$id1, id2=$id2")
-            val api = ApiClient.retrofit.create(PhoneApiService::class.java)
-            result = api.comparePhones(id1, id2)
-            Log.d("CompareScreen", "Comparación exitosa: ${result?.winner}")
-            Log.d("CompareScreen", "Categorías recibidas: ${result?.categories?.size ?: 0}")
-            result?.categories?.forEach { cat ->
-                Log.d("CompareScreen", "  - ${cat.name}: ${cat.phone1Value} vs ${cat.phone2Value}")
+        if (!id2.isNullOrEmpty()) {
+            loading = true
+            error = null
+            result = null
+            try {
+                Log.d("CompareScreen", "Llamando API para comparar id1=$id1, id2=$id2")
+                val api = ApiClient.retrofit.create(PhoneApiService::class.java)
+                result = api.comparePhones(id1, id2)
+                Log.d("CompareScreen", "Comparación exitosa: ${result?.winner}")
+                Log.d("CompareScreen", "Categorías recibidas: ${result?.categories?.size ?: 0}")
+                result?.categories?.forEach { cat ->
+                    Log.d("CompareScreen", "  - ${cat.name}: ${cat.phone1Value} vs ${cat.phone2Value}")
+                }
+            } catch (e: Exception) {
+                Log.e("CompareScreen", "Error al comparar: ${e.message}", e)
+                error = "Error al comparar teléfonos: ${e.message ?: e.javaClass.simpleName}"
+            } finally {
+                loading = false
             }
-        } catch (e: Exception) {
-            Log.e("CompareScreen", "Error al comparar: ${e.message}", e)
-            error = "Error al comparar teléfonos: ${e.message ?: e.javaClass.simpleName}"
-        } finally {
+        } else {
             loading = false
+            error = null
+            result = null
         }
     }
 
@@ -57,7 +62,7 @@ fun CompareScreen(id1: String, id2: String, phone1: Phone?, phone2: Phone?, onBa
                 title = { Text("Comparar Teléfonos") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 }
             )
@@ -81,10 +86,199 @@ fun CompareScreen(id1: String, id2: String, phone1: Phone?, phone2: Phone?, onBa
                         }
                     }
                 }
+                phone2 == null -> {
+                    // Single phone view - show phone details and add second phone option
+                    phone1?.let { p1 ->
+                        SinglePhoneView(p1, onAddSecondPhone)
+                    }
+                }
                 result != null -> {
                     phone1?.let { p1 -> phone2?.let { p2 ->
                         ComparisonResultView(result!!, p1, p2)
                     } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SinglePhoneView(phone: Phone, onAddSecondPhone: () -> Unit) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp)
+    ) {
+        item {
+            // Selected phone display
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Card(
+                    modifier = Modifier.weight(1f),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    ),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .padding(20.dp)
+                            .fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = phone.brand,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = phone.model,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "$${phone.price}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "${phone.score}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
+                }
+
+                // Add second phone button
+                Card(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onAddSecondPhone() },
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp), // Match the height of the phone card
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Phone,
+                                contentDescription = "Agregar teléfono",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                text = "Agregar teléfono\npara comparar",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Phone specifications
+        item {
+            PhoneSpecificationsView(phone)
+        }
+    }
+}
+
+@Composable
+fun PhoneSpecificationsView(phone: Phone) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "Especificaciones",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            // Display specifications in a grid-like layout
+            val specs = listOf(
+                "Batería" to "${phone.battery ?: "N/A"} mAh",
+                "Cámara" to "${phone.camera ?: "N/A"} MP",
+                "Procesador" to (phone.processor ?: "N/A"),
+                "RAM" to "${phone.ram ?: "N/A"} GB",
+                "Almacenamiento" to "${phone.storage ?: "N/A"} GB",
+                "Pantalla" to "${phone.screenSize ?: "N/A"}\"",
+                "Resolución" to (phone.resolution ?: "N/A"),
+                "SO" to (phone.os ?: "N/A"),
+                "Año" to "${phone.releaseYear ?: "N/A"}"
+            )
+
+            specs.chunked(2).forEach { row ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    row.forEach { (label, value) ->
+                        Column(
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = value,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    // Fill empty space if odd number
+                    if (row.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }

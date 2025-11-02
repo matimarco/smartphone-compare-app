@@ -1,4 +1,4 @@
-package model
+package com.example.repocompare.model
 
 import java.util.UUID
 
