@@ -1,0 +1,7 @@
+<resources>
+    <color name="primary">#0061a4</color>
+    <color name="onPrimary">#ffffff</color>
+    <color name="secondary">#bdbdbd</color>
+    <color name="background">#f5f5f5</color>
+    <color name="surface">#ffffff</color>
+</resources>

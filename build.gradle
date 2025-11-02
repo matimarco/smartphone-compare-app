@@ -1,0 +1,24 @@
+// build.gradle (Root)
+// Proyecto listo para Android Studio con Compose, Retrofit, ViewModel, Coroutines
+
+buildscript {
+    ext {
+        compose_ui_version = '2024.04.01'
+        kotlin_version = '1.9.24' // <-- Actualizado para compatibilidad Compose Compiler
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.3.1'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}

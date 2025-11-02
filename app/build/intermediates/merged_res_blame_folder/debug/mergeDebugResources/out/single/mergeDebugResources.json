@@ -1,0 +1,6 @@
+[
+    {
+        "merged": "com.example.repocompare.app-debug-50:/xml_network_security_config.xml.flat",
+        "source": "com.example.repocompare.app-main-52:/xml/network_security_config.xml"
+    }
+]
